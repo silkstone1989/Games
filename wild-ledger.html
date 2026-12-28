@@ -88,7 +88,7 @@ function sky(p){if(!drops){drops=new THREE.Group();for(let n=0;n<90;n++)put(new 
 const P=['Woodland','Riverside','Highlands','Cave','Coast','Far north','Sky peaks'];
 const mk=(i,l)=>({i,l,x:0,hp:20+l*5+(RANK[i]||0)*6}),max=m=>20+m.l*5+(m.tough||0)+(RANK[m.i]||0)*6;
 let S={new:1,party:[mk(1,1)],a:0,seen:[1],got:[1],food:5,net:8,coins:20,badges:[],box:[],gold:[],el:8,power:3,sup:0,ss:0,net:8,tent:0,pitched:false},E=null,tab='Explore',area=0,msg='Walk into tall grass to find wildlife.',sound=false,ctx,pick=null,sure=false,pouch=false,askRun=false,evolved=false,dialogue=[];
-try{const s=JSON.parse(localStorage.getItem('ledger3'));if(s&&s.party)S={...S,...s}}catch(e){}
+try{const raw=localStorage.getItem('ledger3')||localStorage.getItem('ledger2');const s=raw&&JSON.parse(raw);if(s&&s.party)S={...S,...s}}catch(e){}
 S.badges=S.badges||[];S.box=S.box||[];S.gold=S.gold||[...new Set(S.party.filter(m=>m.gold).map(m=>m.i))];S.sup=S.sup||0;S.ss=S.ss||0;S.el=S.el??8;S.power=S.power??3;
 function beep(...f){if(!sound)return;try{ctx=ctx||new(window.AudioContext||webkitAudioContext)();ctx.resume();f.forEach((n,k)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+k*.09;o.type='square';o.frequency.value=n;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.09)})}catch(e){}}
 const rnd=n=>Math.floor(Math.random()*n),add=(l,v)=>l.includes(v)||l.push(v);
@@ -230,7 +230,7 @@ function move(d){
  if((c=='g'&&(S.map=='wild'||S.map=='coast'||S.map=='north'||S.map=='sky')||c=='o')&&Math.random()<.18)search()}
 const T={town:[523,0,659,784,0,659,587,0,698,880,0,698,659,587,523,0],wild:[392,494,587,494,659,587,494,0,440,523,659,523,587,494,392,0],coast:[523,0,0,587,659,0,523,0,440,0,0,523,587,0,392,0],north:[659,0,0,784,0,740,0,0,587,0,0,659,0,494,0,0],sky:[784,0,988,0,880,0,659,0,698,0,880,0,784,0,0,0],cave:[220,0,0,262,0,0,247,0,208,0,0,247,0,0,220,0],fight:[330,330,392,330,440,392,330,294,330,330,494,440,392,370,330,247]};
 T.harbour=T.shop=T.town;let step=0;setInterval(()=>{if(!sound||!ctx||document.hidden)return;const n=T[E?'fight':S.map][step++%16];if(!n)return;const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type='triangle';o.frequency.value=n;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.2)},190);
-const save=()=>{try{localStorage.setItem('ledger3',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{const data=JSON.stringify(S);localStorage.setItem('ledger3',data);localStorage.setItem('ledger2',data)}catch(e){}};
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
 addEventListener('keydown',e=>{const k=e.key.startsWith('Arrow')&&e.key.slice(5).toLowerCase();if(!k||tab!='Explore'||E)return;e.preventDefault();move(k);save();draw()});
 document.body.onclick=e=>{const t=e.target.closest('[data-a],#snd');if(!t)return;
@@ -259,6 +259,6 @@ document.body.onclick=e=>{const t=e.target.closest('[data-a],#snd');if(!t)return
  else if(k=='lead')S.a=+v;else if(k=='free'){S.party.splice(+v,1);if(S.a>=+v&&S.a)S.a--;if(!S.party[S.a].hp)S.party[0].hp=1}
  else if(k=='dex')pick=+v;else{act(k);pouch=false;askRun=false}
  if(!(S.party[S.a]&&S.party[S.a].hp)){const n=S.party.findIndex(m=>m.hp>0);S.a=Math.max(0,n);if(n<0)S.party[0].hp=1}
- try{localStorage.setItem('ledger3',JSON.stringify(S))}catch(e){}draw()};
+ save();draw()};
 draw();
 </script></body></html>
