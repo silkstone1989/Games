@@ -231,6 +231,7 @@ function move(d){
 const T={town:[523,0,659,784,0,659,587,0,698,880,0,698,659,587,523,0],wild:[392,494,587,494,659,587,494,0,440,523,659,523,587,494,392,0],coast:[523,0,0,587,659,0,523,0,440,0,0,523,587,0,392,0],north:[659,0,0,784,0,740,0,0,587,0,0,659,0,494,0,0],sky:[784,0,988,0,880,0,659,0,698,0,880,0,784,0,0,0],cave:[220,0,0,262,0,0,247,0,208,0,0,247,0,0,220,0],fight:[330,330,392,330,440,392,330,294,330,330,494,440,392,370,330,247]};
 T.harbour=T.shop=T.town;let step=0;setInterval(()=>{if(!sound||!ctx||document.hidden)return;const n=T[E?'fight':S.map][step++%16];if(!n)return;const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type='triangle';o.frequency.value=n;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.2)},190);
 const save=()=>{try{localStorage.setItem('ledger3',JSON.stringify(S))}catch(e){}};
+addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
 addEventListener('keydown',e=>{const k=e.key.startsWith('Arrow')&&e.key.slice(5).toLowerCase();if(!k||tab!='Explore'||E)return;e.preventDefault();move(k);save();draw()});
 document.body.onclick=e=>{const t=e.target.closest('[data-a],#snd');if(!t)return;
  if(t.id=='snd'){sound=!sound;t.setAttribute('aria-pressed',sound);beep(660,880);return}
