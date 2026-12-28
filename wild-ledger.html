@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wild Ledger</title>
+<meta name="claude:search" content="Wild Ledger is a wildlife-catching role-playing game with real animals. Explore habitats, weaken and net creatures, level a party of up to four and fill a field guide. Retro field-notebook look with optional 8-bit sound.">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#dfe8d8;--card:#f6f9f1;--ink:#1d3128;--mute:#53685c;--go:#1f6f54;--on:#fff;--hi:#b86a12;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14211c;--card:#1e3029;--ink:#e4efe3;--mute:#9db5a6;--go:#7fd0a8;--on:#10201a;--hi:#f0ac55}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14211c;--card:#1e3029;--ink:#e4efe3;--mute:#9db5a6;--go:#7fd0a8;--on:#10201a;--hi:#f0ac55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-monospace,Menlo,Consolas,monospace}
+main{max-width:480px;margin:auto;padding:12px}h1{font-size:1.4rem;margin:0}h2{font-size:1.05rem;margin:0 0 6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1}
+button{font:inherit;padding:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--go);color:var(--on)}button:disabled{opacity:.4}button:focus-visible{outline:3px solid var(--hi)}
+.box{background:var(--card);border:2px solid var(--ink);padding:12px;margin:10px 0}
+.big{font-size:3.5rem;text-align:center}.hp{height:10px;border:1px solid var(--ink)}.hp i{display:block;height:100%;background:var(--go)}
+.dex{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dex button{font-size:.75rem}.dex span{display:block;font-size:2rem}
+.unseen span{filter:brightness(0);opacity:.45}small{color:var(--mute)}#view canvas{display:block;width:100%;height:auto;border:2px solid var(--ink);touch-action:none}
+#view canvas,.spr{image-rendering:pixelated}.spr{width:96px;height:96px;display:block;margin:auto}.dex .spr{width:56px;height:56px}
+.txt{background:var(--card);border:4px double var(--ink);border-radius:8px;padding:10px;min-height:4.5em;margin:8px 0;font-weight:700}
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center;border:3px solid var(--ink);padding:8px;background:linear-gradient(#bfe6f2 55%,#8fc46a 55%);color:#1d3128}.arena small{color:#1d3128}.hud{background:#f6f9f1;border:2px solid #1d3128;border-radius:8px;padding:6px}.hud h2{font-size:.85rem}.me .spr{transform:scaleX(-1);width:120px;height:120px}
+.hp i{animation:hp .6s steps(12)}@keyframes hp{from{width:var(--f)}}.flash{animation:fl .7s steps(1)}@keyframes fl{0%,40%,80%{filter:invert(1)}20%,60%{filter:none}}@media(prefers-reduced-motion:reduce){.flash{animation:none}}.gold .spr{filter:sepia(1) saturate(5) drop-shadow(0 0 6px #ffd000)}.arena.a0{background:linear-gradient(#bfe6f2 45%,#2f6b3f 45% 55%,#8fc46a 55%)}.arena.a1{background:linear-gradient(#cdeefa 45%,#4f9fc9 45% 60%,#9acb6f 60%)}.arena.a2{background:linear-gradient(#d8e4f5 40%,#8d93a3 40% 55%,#a9b86a 55%)}.arena.a3{background:linear-gradient(#4a405c 55%,#8a7c70 55%)}.arena.a4{background:linear-gradient(#bfe6f2 40%,#3d8fc4 40% 60%,#ead9a5 60%)}.arena.a5{background:linear-gradient(#aecbe8 45%,#fff 45% 55%,#dfe9f2 55%)}
+.arena.a6{background:linear-gradient(#6fb6ee 55%,#fff 55% 62%,#a9b86a 62%)}.xp{height:5px;border:1px solid #1d3128}.xp i{display:block;height:100%;background:#2f7fd0}.plat{background:radial-gradient(ellipse 50% 14% at 50% 86%,#0005 98%,#0000)}.hurt{animation:hurt .5s steps(2) 3}@keyframes hurt{25%{transform:translateX(-10px);opacity:.3}75%{transform:translateX(10px)}}@media(prefers-reduced-motion:reduce){.hurt{animation:none}}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:10px 0}.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:1}
+</style></head><body><main>
+<div class="row"><h1>Wild Ledger</h1><button id="snd" style="flex:0" aria-pressed="false">Sound</button></div>
+<nav class="row" id="nav"></nav><div id="view" aria-live="polite"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const A=[
+['🦊','Red fox',0,'Vulpes vulpes','Hears rodents under snow and pounces from above. Thrives in cities as well as countryside.'],
+['🦔','Hedgehog',0,'Erinaceus europaeus','Has around 5,000 to 7,000 spines and may roam a couple of kilometres in a night.'],
+['🦡','Badger',0,'Meles meles','Lives in family clans in setts that can be used for generations. Eats many earthworms.'],
+['🐿️','Red squirrel',0,'Sciurus vulgaris','Caches food in autumn. Its ear tufts are longest in winter.'],
+['🦉','Tawny owl',0,'Strix aluco','The familiar twit-twoo is usually two birds calling to each other.'],
+['🦦','Otter',1,'Lutra lutra','Dense fur traps air for warmth. Its droppings are called spraints.'],
+['🐸','Common frog',1,'Rana temporaria','Can absorb oxygen through its skin, including while overwintering underwater.'],
+['🦢','Mute swan',1,'Cygnus olor','One of the heaviest flying birds. Pairs often stay together for years.'],
+['🦫','Beaver',1,'Castor fiber','Builds dams that create wetlands. Its teeth contain iron, making them orange.'],
+['🐟','Atlantic salmon',1,'Salmo salar','Returns from the sea to spawn, usually in the river where it hatched.'],
+['🦌','Red deer',2,'Cervus elaphus','Stags roar during the autumn rut and regrow their antlers every year.'],
+['🦅','Golden eagle',2,'Aquila chrysaetos','Holds large territories and can dive at well over 100 mph.'],
+['🐇','Mountain hare',2,'Lepus timidus','Turns white or grey-white in winter for camouflage.'],
+['🐍','Adder',2,'Vipera berus','Britain’s only venomous snake. It is shy and bites are rarely fatal.'],
+['🐈','Wildcat',2,'Felis silvestris','Has a thick, ringed, blunt-tipped tail. Critically endangered in Britain.'],
+['🦇','Long-eared bat',3,'Plecotus auritus','Its ears are nearly as long as its body and are folded back while resting.'],
+['🕷️','Cave spider',3,'Meta menardi','Lives in dark, damp places. Its egg sacs hang from the roof on a silk thread.'],
+['🐁','Wood mouse',3,'Apodemus sylvaticus','Leaps well and can shed the skin of its tail to escape a predator.'],
+['🦭','Grey seal',4,'Halichoerus grypus','Pups are born with fluffy white coats, which they shed after a few weeks.'],
+['🐦','Puffin',4,'Fratercula arctica','Nests in burrows on clifftops and spends the winter out at sea.'],
+['🦀','Shore crab',4,'Carcinus maenas','Moults its hard shell in order to grow, and can regrow lost legs.'],
+['🐬','Bottlenose dolphin',4,'Tursiops truncatus','Each develops a signature whistle that works rather like a name.'],
+['🐻‍❄️','Polar bear',5,'Ursus maritimus','Its skin is black, and its hairs are clear and hollow although they look white.'],
+['🐋','Orca',5,'Orcinus orca','The largest member of the dolphin family. Family pods share their own calls.'],
+['🦌','Reindeer',5,'Rangifer tarandus','Both males and females usually grow antlers.'],
+['🐐','Alpine ibex',6,'Capra ibex','A wild goat that climbs very steep rock. Males grow long, curved horns.'],
+['🐆','Snow leopard',6,'Panthera uncia','Its long, thick tail helps it balance and wraps round it for warmth.'],
+['🦩','Andean flamingo',6,'Phoenicoparrus andinus','Lives on salty lakes high in the Andes and filters food through its bill.'],
+["🐗", "Wild boar", 0, "Sus scrofa", "Roots through soil with its snout. Piglets have striped coats."],
+["🐌", "Roman snail", 0, "Helix pomatia", "Seals itself inside its shell to get through winter."],
+["🦆", "Mallard", 1, "Anas platyrhynchos", "The loud quack usually comes from the female."],
+["🐀", "Water vole", 1, "Arvicola amphibius", "Digs burrows in riverbanks and nibbles plants at a tidy angle."],
+["🐏", "Soay sheep", 2, "Ovis aries", "A hardy old breed from the islands of St Kilda."],
+["🐝", "Bumblebee", 2, "Bombus", "Shivers its flight muscles to warm up on cold days."],
+["🦗", "Cave cricket", 3, "Rhaphidophoridae", "Wingless, with very long antennae for feeling in the dark."],
+["🦎", "Olm", 3, "Proteus anguinus", "A blind cave salamander that can go years without food."],
+["🐙", "Common octopus", 4, "Octopus vulgaris", "Has three hearts and can change colour in moments."],
+["🦞", "European lobster", 4, "Homarus gammarus", "Usually blue in life and turns red when cooked."],
+["🦊", "Arctic fox", 5, "Vulpes lagopus", "Its coat changes with the seasons and it has furry paws."],
+["🦉", "Snowy owl", 5, "Bubo scandiacus", "Often hunts in daylight during the Arctic summer."],
+["🦙", "Vicuña", 6, "Lama vicugna", "A wild relative of the alpaca with very fine wool."],
+["🦅", "Andean condor", 6, "Vultur gryphus", "Soars for hours, barely flapping its wings."]];
+const P=['Woodland','Riverside','Highlands','Cave','Coast','Far north','Sky peaks'];
+const mk=(i,l)=>({i,l,x:0,hp:20+l*5}),max=m=>20+m.l*5+(m.tough||0);
+let S={new:1,party:[mk(1,1)],a:0,seen:[1],got:[1],food:5,net:8,coins:20},E=null,tab='Explore',area=0,msg='Walk into tall grass to find wildlife.',sound=false,ctx,pick=null,sure=false;
+try{const s=JSON.parse(localStorage.getItem('ledger2'));if(s&&s.party)S=s}catch(e){}
+function beep(...f){if(!sound)return;try{ctx=ctx||new(window.AudioContext||webkitAudioContext)();ctx.resume();f.forEach((n,k)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+k*.09;o.type='square';o.frequency.value=n;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.09)})}catch(e){}}
+const rnd=n=>Math.floor(Math.random()*n),add=(l,v)=>l.includes(v)||l.push(v);
+function search(){
+ if(Math.random()<.12){const f=1+rnd(2),n=1+rnd(3);S.food+=f;S.net+=n;msg=`You found ${f} snacks and ${n} capture nets.`;beep(440,660);return}
+ const pool=A.map((_,i)=>i).filter(i=>A[i][2]==area),i=pool[rnd(pool.length)];
+ E=mk(i,[1,4,7,10,13,17,21][area]+rnd(area==6?4:3));add(S.seen,i);msg=`A wild ${A[i][1]} appears.`;if(Math.random()<.06){E.gold=1;msg=`A rare golden ${A[i][1]} appears!`}beep(220,330,220)}
+function hit(){const me=S.party[S.a],crit=Math.random()<.12,d=Math.round((4+E.l*2+rnd(5))*(E.boss!=null?1.2:1)*(crit?1.6:1));me.hp=Math.max(0,me.hp-d);
+ if(!me.hp){const n=S.party.findIndex(m=>m.hp>0);if(n<0){E=null;S.party.forEach(m=>m.hp=max(m));S.map=S.home||'town';S.pos=S.map=='harbour'?[6,4]:[13,4];build();const lost=Math.floor((S.coins||0)/2);S.coins-=lost;msg=`Your party is worn out. You woke at the healing lodge and dropped ${lost} coins.`}else{S.a=n;msg+=` ${A[me.i][1]} is exhausted; ${A[S.party[n].i][1]} steps in.`}}else msg+=` ${crit?'Critical hit! ':''}It hits back for ${d}.`}
+function gain(x){msg+=` +${x} XP.`;S.party.forEach((m,i)=>{if(i!=S.a&&!m.hp)return;m.x+=i==S.a?x:Math.ceil(x/2);while(m.x>=m.l*20){m.x-=m.l*20;m.l++;m.hp=max(m);msg+=` ${A[m.i][1]} reached level ${m.l}.`;beep(523,659,784,1047)}})}
+function act(k){const me=S.party[S.a],name=A[E.i][1];
+ if(k=='tackle'||k=='power'){if(k=='power')S.power=(S.power??3)-1;const d=(5+me.l*2+rnd(5))*(k=='power'?2:1);E.hp-=d;beep(160,110);msg=`You deal ${d}.`;if(E.hp<=0){const n=E.boss,c=(E.l*4+rnd(4))*(E.gold?3:1)+(n!=null?25:0);S.coins+=c;msg=`You defeated the ${name}. It dropped ${c} coins.`;gain(8+E.l*3);if(n!=null&&E.k+1<RG[n][3].length){foe(n,E.k+1);msg+=` Next: a level ${E.l} ${A[E.i][1]}.`}else{if(n!=null){S.badges.push(n);msg+=S.badges.length==5?' All five badges: you are Head Warden!':` You earned the ${BN[n]} badge.`;build()}E=null}}else hit()}
+ if(k=='net'||k=='sup'){S[k]--;if(Math.random()<(k=='sup'?1.15:.85)-.65*E.hp/max(E)){msg=`You caught the ${name}. Its field notes are unlocked.`;add(S.got,E.i);gain(12+E.l*4);if(E.gold){add(S.gold,E.i);S.coins+=50;msg+=' Golden bonus: 50 coins.'}const h=Math.floor(S.got.length/5);if(h>(S.mile||0)){S.mile=h;S.coins+=40;msg+=` ${h*5} species logged: 40 coins.`}E.hp=max(E);if(S.party.length<4)S.party.push(E);else{S.box.push(E);msg+=' Your party is full, so it went to storage.'}E=null;beep(523,659,784)}else{msg='It broke free.';beep(300,150);hit()}}
+ if(k=='eat'){S.food--;me.hp=Math.min(max(me),me.hp+20);msg=`${A[me.i][1]} eats a snack.`;beep(392,523);if(E)hit()}
+ if(k=='run'){if(Math.random()<.7){E=null;msg='You backed away quietly.'}else{msg='You could not get away!';hit()}}}
+const b=(a,t,off,on)=>`<button data-a="${a}" ${off?'disabled':''} ${on!=null?`aria-pressed="${on}"`:''}>${t}</button>`;
+const C={},W=new WeakMap();let typed='',timer,flashed,lastE,lm,lh;
+function pix(i){if(C[i])return C[i];const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');g.font='26px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(A[i][0],16,17);const d=g.getImageData(0,0,32,32),p=d.data,on=[];for(let k=0;k<p.length;k+=4){on[k/4]=p[k+3]>127;p[k+3]=on[k/4]?255:0;for(let j=0;j<3;j++)p[k+j]=Math.round(p[k+j]/64)*64}for(let n=0;n<1024;n++)if(!on[n]&&(on[n-32]||on[n+32]||(n%32&&on[n-1])||(n%32<31&&on[n+1]))){p.set([29,49,40,255],n*4)}g.putImageData(d,0,0);return C[i]=`<img class="spr" alt="" src="${c.toDataURL()}">`}
+const bar=m=>{const v=Math.max(0,m.hp)/max(m)*100,f=W.has(m)?W.get(m):v;W.set(m,v);return`<div class="hp"><i style="--f:${f}%;width:${v}%"></i></div>`};
+const netMark=g=>`<small style="display:flex;align-items:center;gap:4px;opacity:${g?1:.55}"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#1d3128" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="7" r="6" fill="${g?'#ffd23f':'none'}" ${g?'':'stroke-dasharray="2 2"'}/><path d="M7 11L1 17M8 3l7 7M5 8l6 5M10 1l6 6"/></svg>${g?'In ledger':'Not logged'}</small>`;
+function store(){if(!S.pitched)return'';const name=m=>`${m.gold?'⭐ ':''}${A[m.i][1]} Lv${m.l}`,sw=S.box[S.sel];
+ return`<div class="box"><h2>Tent storage</h2><small>${sw?`Choose who ${name(sw)} replaces.`:'Tap a party animal to store it.'}</small><div class="menu">${S.party.map((m,i)=>b((sw?'swapbox:':'store:')+i,name(m),!sw&&S.party.length<2)).join('')}</div><small>Stored: ${S.box.length}. Tap one to take it out.</small><div class="menu">${S.box.map((m,i)=>b('take:'+i,name(m),0,i===S.sel)).join('')}</div></div>`}
+const hud=m=>`<div class="hud"><h2>${A[m.i][1]} Lv${m.l}</h2>${m===E?netMark((m.gold?S.gold:S.got).includes(m.i)):`<div class="xp"><i style="width:${m.x/(m.l*20)*100}%"></i></div><small>XP ${m.x}/${m.l*20}</small>`}${bar(m)}<small>${Math.max(0,m.hp)} / ${max(m)} HP</small></div>`;
+const card=m=>`${pix(m.i)}<h2>${A[m.i][1]}, level ${m.l}</h2>${bar(m)}<small>${Math.max(0,m.hp)} / ${max(m)} HP</small>`;
+function draw(){
+ nav.innerHTML=['Explore','Party','Field Guide'].map(t=>b('tab:'+t,t,0,t==tab)).join('');
+ const me=S.party[S.a],bag=`<small>Coins ${S.coins}, snacks ${S.food}, nets ${S.net}</small>`;let h='';
+ if(tab=='Explore'){
+  if(E)h=`<div class="arena a${A[E.i][2]}">${hud(E)}<div class="foe plat ${E.gold?'gold':''}">${pix(E.i)}</div><div class="me plat ${me.gold?'gold':''}">${pix(me.i)}</div>${hud(me)}</div><div class="txt"></div><div class="menu">${b('tackle','Tackle')}${b('net','Net',!S.net||E.boss!=null)}${b('eat','Snack',!S.food)}${b('run','Run')}${b('power',`Power strike ${S.power??3}`,S.power===0)}${b('sup',`Super net ${S.sup||0}`,!(S.sup>0)||E.boss!=null)}</div>${bag}`;
+  else h=`<div id="map"></div><small>${S.map=='harbour'?'Harbour town':S.map=='shop'?'Shop':S.map=='town'?'Starter town':P[S.map=='sky'?6:S.map=='north'?5:S.map=='coast'?4:S.map=='cave'?3:Math.floor(S.pos[0]/14)]}</small><div class="txt"></div>${S.map=='shop'&&MAPS.shop[S.pos[1]][S.pos[0]]=='S'?`<div class="row">${b('buy:food','Snack, 10 coins (heals 20)',S.coins<10)}${b('buy:net','Net, 15 coins',S.coins<15)}${b('buy:sup','Super net, 40 coins',S.coins<40)}${b('buy:tent',S.tent?'Tent owned':'Tent, 50 coins',S.coins<50||S.tent>0)}</div>`:''}<div class="pad">${b('mv:up','▲')}${b('mv:left','◀')}${b('mv:down','▼')}${b('mv:right','▶')}</div>${S.tent?`<div class="row">${b('tent',S.pitched?'Pack up tent':'Pitch tent (storage)')}</div>`:''}${bag}${store()}`}
+ if(tab=='Party')h=`<p>Choose who leads. ${S.party.length} of 4.</p>`+S.party.map((m,i)=>`<div class="box">${card(m)}<small>, ${m.x} / ${m.l*20} XP</small><div class="row">${b('lead:'+i,i==S.a?'Leading':'Lead',!m.hp||!!E,i==S.a)}${b('free:'+i,'Release',S.party.length<2||!!E)}</div></div>`).join('')+bag;
+ if(tab=='Field Guide'){const p=pick!=null&&A[pick];h=`<h2>${S.got.length} / ${A.length} discovered</h2><p>Badges ${S.badges.length} / 5: ${S.badges.map(i=>BN[i]).join(', ')||'none yet'}</p>`+(p?`<div class="box"><h2>${p[0]} ${p[1]}</h2><small><em>${p[3]}</em>, ${P[p[2]].toLowerCase()}</small><p>${p[4]}</p></div>`:'<p><small>Tap a caught animal to read its notes.</small></p>')+'<div class="dex">'+A.map((a,i)=>{const g=S.got.includes(i);return`<button class="${g?'':'unseen'}" data-a="dex:${i}" ${g?'':'disabled'}><span>${pix(i)}</span>${g||S.seen.includes(i)?a[1]:'???'}</button>`}).join('')+'</div>'}
+ if(tab=='Party')h+=`<div class="row">${b('reset',sure?'Tap again to erase progress':'New game')}</div>`;
+ if(tab=='Explore'&&S.new)h=`<h2>Choose your first animal</h2><div class="dex">${[0,1,6].map(i=>`<button data-a="start:${i}">${pix(i)}${A[i][1]}</button>`).join('')}</div>`;
+ if(S.pend)h=`<div class="txt"></div><div class="box">${card(S.pend)}</div><p>Swap it with:</p><div class="menu">${S.party.map((m,i)=>b('swap:'+i,`${A[m.i][1]} Lv${m.l}`)).join('')}</div><div class="row">${b('swap:no','Let the new one go')}</div>`;
+ if(tab=='Field Guide'&&!S.pend)h+=`<h2>⭐ Golden ledger ${S.gold.length} / ${A.length}</h2>`+(S.gold.length?`<div class="dex gold">${S.gold.map(i=>`<button data-a="dex:${i}">${pix(i)}${A[i][1]}</button>`).join('')}</div>`:'<p><small>Catch a golden animal to add it here.</small></p>');
+ view.innerHTML=h;const t=view.querySelector('.txt');clearInterval(timer);if(t){if(msg==typed)t.textContent=msg;else{let n=0;const s=msg;timer=setInterval(()=>{t.textContent=s.slice(0,++n);if(n>=s.length){clearInterval(timer);typed=s}},22)}}
+ const ar=view.querySelector('.arena');if(ar&&flashed!==E){ar.classList.add('flash');flashed=E}
+ if(ar){const me=S.party[S.a];if(E===lastE){if(E.hp<lh[0])ar.querySelector('.foe').classList.add('hurt');if(me===lm&&me.hp<lh[1])ar.querySelector('.me').classList.add('hurt')}lastE=E;lm=me;lh=[E.hp,me.hp]}
+ const m=document.getElementById('map');if(m)m.append(R?R.domElement:'The 3D map could not load on this device.')}
+const MAPS={
+town:['TTTTTTTTTTTTTTTTTT','T................T','T.HH...HH....HH..T','T.HH...HH....HH..T','T...S...c........T','T................>','T..gg.......ww...T','T..gg.......ww...T','T................T','TTTTTTTTTTTTTTTTTT'],
+wild:["TTTTTTTTTTTTTTTTTTTTTTTTTTTTrrrrrrrrrrrr", "T.......gggg....ww..gwgggggg.ggg.......r", "Tgg....ggggg.TTwww...wgggggggggggggg...r", "Tgg....ggggg..Tww....ww..gggggggggggg..r", "Tgg.gg.gg.TT..Tgw.....wggggg.gggg.gggg.r", "Tgggg......T.gTggggg..w.g.gg..ggggggrrrr", "Tggg......TTgg.gggg..ww.gggg....ggggrrgr", "T.gg..g...Tgg.ggggg..g..ggg......rrrg..r", "T.....gg...gTggggww..gggggggg..ggrrrrgrr", "T.....ggg..TTTgggwwwggggggggg..gggrrggrr", "T..c..ggg..Tgggg..ggggggggg...ggg..g...r", "<......................................C", "T....ggggggTgTg....w.gggg..........ggggr", "T....ggggggg.gggg..wwwgggg...w......gggr", "T.gggggTTTT...gggg...wwwgg.www.......rgr", "T..gggTTTTTT..g..gwwwww.gggggwg.gg...rgr", "TTT..gTTTTTT..g..gw.ww..gggggg..ggg..rrr", "TTTT.ggTTTT.....ggg....gg...gg....gg.rrr", "TTTT.gggTT...TTggg....ggggg.grgggggrrrrr", "T......gT...gTT.........gg.rrrggg..r...r", "T......gg..gTTgg........ggggrgg.g......r", "TTTTTTTTTTTTTTTTTTTTTTTTTTTTrrrrrrrrrrrr"],
+cave:["########################################", "#####......o#oo.........oo......oooo##.#", "######....oo##.........###o.oo..o.oo##o#", "#####.....ooo#.........oo#o.ooo.oooo.#o#", "#####.....ooo##.o..ooooooo..ooooo.ooo#o#", "####o......ooo.ooo##ooo.oooooooo.oooo#.#", "####oo.....ooo..ooo##o..oooooooo.ooooo.#", "####oo....ooooo....ooo...oo.oooo.ooo...#", "#.#oo.###.ooo.o....ooooo.ooooooo#oo....#", "#.#.o.###.o.o.o.##oo..o....ooo..#.oo...#", "#.#c..o##oooooo###ooo.####ooo####ooo...#", "X......................................Y", "#oo.##oooooooo..##oo#o..oooooo....#ooo.#", "#oo.##oooooooo.##..oooo..ooooo.oo##ooo##", "#oo.#ooooooooo.###...oooooooo.ooooooo###", "#......o.o.o.........oo.ooooooooooooooo#", "#......o..oo....o.....#.oooooo..oooo...#", "#....ooooooooo..oo#####.ooooo.##o#.....#", "#....ooooooooo..oo####....o.######.#...#", "#......oooooooo#...###oo..o.##..o.##o..#", "#.......oooo.oo###o..oooooo.oo....o#o..#", "########################################"],
+coast:["rrrrrrrrrrrrrrrrrrrrNrrrrrrrrwwwwwwwwwww", "rrrrr...gggggg..........rrrrgg.gww.....w", "rrrrr.gggggggrrr.......rrrrgggggw......w", "rrrr....gggggg..r.rr.rrrggggggggwg.ww..w", "rrr.....gg.g...rrrrr.rrrrggggggg.g.ww..w", "rgrr....gggg.......g.rrrrrrgggggg...g..w", "rgg.......g..........g..ggggggggg...gggw", "rgggg...rrg........g.g.ggggggg.ggggg.ggw", "rgg.g...rrg........g.ggggg..g..ggg.....w", "rrrr..........gggggg.gggg........gw....w", "rrgcggrr..ggggg...gr.gggg.....ggggwgw..w", "Z......................................w", "r..ggg.ggggggggggggg....g..gggggg..ww..w", "r...g.gggrrggggggg.g.g..g....gwwgg.....w", "r....rgggrr...ggggg..g.....ggwwww..gg..w", "r....rgg.rr...gggg...ggggg..gwwwwgggg..w", "r..grrg..............gggggg..wwww...g..w", "r..grrrrgg......gggg.ggg..ggggggg...gg.w", "r..gggg.......ggggg..r....g...ggg...g..w", "rggg.gg......gggggg...r.gg......g......w", "rggg..........gggg...rrrrgg...gwwww....w", "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrwwwwwwwwwww"],
+north:["rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr", "r......wrrrrg....ggg.g...............g.r", "r......ww.rg...ggggg.g......ggg....g.g.r", "r......w..r....ggggg.gggg...gggww..ggg.r", "r.........grr...gg...gggg...gg.wrr.gg..r", "r......gg.g.rrrw.....grgg.gggg..rr.....r", "r......gggggggrw......rggggggg....ggg..r", "r.gggg.g..gg.grww....rrgggg.gg.g..gggggr", "r..ggggg...gg.r......gggggggg.ggrrrr.ggr", "r...ggg....grrr......ggg.g....ggrrrrgggr", "r..cgg...rrggg....ww.gg..g....gg.rrrgggr", "r......................................B", "r..gg...grrggg....wg.gggg....g.ggrrg.ggr", "r..gggggggggg.ww..wg.ggggg...wggggg..ggr", "r.....g.gggwggwwgggg.grrgggg.wggggg..rgr", "rg....gggggwg...g.gg.grr.ggwww..gggg.rrr", "rggg..gggg.wg.wwwwww...rgggwww...ggggrrr", "rggg....ggwwg.www.gw..rr..gggg..wggggggr", "rwwwwgg.gggggg..........rrrgg.ggw.g.wggr", "rwgggggrrrr.grg..........rwwwwwwwgggwggr", "rgg...ggrggggrrrr........ggg.gggggwwwggr", "rrrrrrrrrrrrrrrrrrrrVrrrrrrrrrrrrrrrrrrr"],
+sky:["vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv", "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv", "vvvvvvvvvvvvvv...g.ggg.....ggggggggggggv", "vvvvvvvvvvvvvv..rgrg....gggggggggggggggv", "vvvvvvvvvvvvvvrrgg......g..gggggggg...gv", "vvvvvvvvvvvvvvrrggg...ggg.gg.rr.gg.....v", "vvvvvvvvvvvvvvrgg.ggrrggg.gg.r.gggrggg.v", "vvvvvvvvvvvvvv.gggggrrggg......grrgggg.v", "vvvvvvvvvvvvvv..gg.gr.gggrrg..gggrgggggv", "vvvvvvvvvvvvvv..ggggggggg.rggg.gg..ggggv", "vbbbbbbbbbbbbb.cggggggg..rrggg........gv", "Wbbbbbbbbbbbbb........................gv", "vbbbbbbbbbbbbbg......gg...ggggrr.....ggv", "vvvvvvvvvvvvvvg..rrgggg...ggggr..ggg.ggv", "vvvvvvvvvvvvvvgg.rrrggggg..ggg..gggggggv", "vvvvvvvvvvvvvv.g..rggg.ggg.ggggggggggggv", "vvvvvvvvvvvvvv...gggg...gg..g.gggggggggv", "vvvvvvvvvvvvvvgg.g.gggg.grr.ggggggggg..v", "vvvvvvvvvvvvvvgg.g.ggggggrgggggggggggg.v", "vvvvvvvvvvvvvv.gggggggg...ggg..ggggg.ggv", "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv", "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"]};
+for(const k in MAPS)MAPS[k]=MAPS[k].map(r=>r.replace(/[cS]/g,'.'));
+MAPS.town[3]='T.dH...HH....DH..T';
+MAPS.coast[21]=MAPS.coast[21].slice(0,20)+'P'+MAPS.coast[21].slice(21);
+MAPS.harbour=['TTTTTTTTTQTTTTTTTT','T................T','T.HH..HH....gg...T','T.dH..DH....gg...T','T................T','T................T','wwwwwpwwwwwpwwwwww','wwwwwpwwwwwpwwwwww','wwwwwpwwwwwpwwwwww','wwwpppwwwwwpppwwww','wwwwwwwwwwwwwwwwww'];
+MAPS.shop=['#########','#.......#','#.KKKKK.#','#...S...#','#.......#','####E####'];
+const RG=[["wild", 3, 1, [["Hedgehog", 3], ["Red fox", 4]]], ["cave", 25, 18, [["Cave spider", 11], ["Long-eared bat", 12], ["Olm", 13]]], ["coast", 28, 18, [["Shore crab", 14], ["Puffin", 15], ["Grey seal", 16]]], ["north", 38, 1, [["Arctic fox", 18], ["Reindeer", 18], ["Orca", 19], ["Polar bear", 20]]], ["sky", 38, 2, [["Vicuña", 22], ["Alpine ibex", 23], ["Andean flamingo", 23], ["Andean condor", 24], ["Snow leopard", 25]]]];
+const BN=['Wild','Cave','Coast','Far north','Sky'];
+function foe(n,k){const[name,l]=RG[n][3][k];E=mk(A.findIndex(a=>a[1]==name),l);E.boss=n;E.k=k;E.tough=l*4;E.hp=max(E);add(S.seen,E.i)}
+if(S.v!=4){if(S.v!=3&&S.map!='town')S.pos=S.map=='north'?[20,20]:[1,11];S.v=4;S.badges=[]}
+S.badges=S.badges||[];S.box=S.box||[];S.gold=S.gold||[...new Set(S.party.filter(m=>m.gold).map(m=>m.i))];
+const GO={town:{'>':['wild',1,11]},wild:{'<':['town',16,5],C:['cave',1,11]},cave:{X:['wild',38,11],Y:['coast',1,11]},coast:{Z:['cave',38,11],N:['north',20,20]},north:{V:['coast',20,1],B:['sky',1,11]},sky:{W:['north',38,11]}};
+Object.assign(GO.town,{d:['shop',4,4]});GO.coast.P=['harbour',9,1];GO.harbour={Q:['coast',20,20],d:['shop',4,4]};GO.shop={};
+if(!S.map){S.map=S.new?'town':'wild';if(S.new)S.pos=[8,5]}
+if(!S.pos)S.pos=[2,5];
+let R,scene,cam,hero,land,last=0;
+const put=(g,c,x,y,z,p=land)=>{const o=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));o.position.set(x,y,z);p.add(o);return o},box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cone=(r,h,n=7)=>new THREE.ConeGeometry(r,h,n);
+function build(){
+ if(!R)return;if(land){land.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(land)}land=new THREE.Group();scene.add(land);
+ const cv=S.map=='cave',sky=cv?0x15121c:0x9fd3e8;scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,9,17);
+ MAPS[S.map].forEach((row,z)=>[...row].forEach((c,x)=>{
+  if(c=='v'){if((x*7+z*3)%6==0)put(box(1.6,.2,.9),0xffffff,x,-2.5,z);return}
+  if(c=='b'){put(box(.9,.12,1),(x%2?0x9a6b3f:0xb07d4a),x,-.06,z);if(z!=11)put(box(1,.08,.08),0x6b4a2b,x,.35,z+(z<11?-.45:.45));return}
+  put(box(1,.4,1),c=='w'?0x3d8fc4:cv?((x+z)%2?0x6b5f55:0x756960):c=='p'?0x9a6b3f:S.map=='shop'?((x+z)%2?0xc79b6b:0xbd8f5f):S.map=='north'?((x+z)%2?0xeef3f7:0xdde6ee):S.map=='coast'?((x+z)%2?0xe3cf94:0xead9a5):'.c<>CS'.includes(c)?0xd9bd83:(x+z)%2?0x6cab4f:0x74b556,x,c=='w'?-.3:-.2,z);
+  if(c=='T'){put(box(.2,.5,.2),0x6b4a2b,x,.25,z);put(cone(.5,.8),0x1f6b3a,x,.8,z);put(cone(.38,.6),0x2a8048,x,1.2,z)}
+  if(c=='r')put(cone(.65,.8+((x*7+z*3)%4)*.25,5),0x8d8f93,x,.4,z);
+  if(c=='#')put(box(1,.6+((x+z)%3)*.15,1),S.map=='shop'?0x8a6a48:0x3f3a48,x,.3,z);
+  if(c=='H'){put(box(1,.7,1),0xf0e2c0,x,.35,z);put(cone(.75,.55,4),0xb8432f,x,.98,z).rotation.y=Math.PI/4}
+  if(c=='g'||c=='o')[[-.25,-.2],[.22,-.05],[-.05,.27]].forEach(a=>put(cone(.14,cv?.25:.4,4),cv?0x9a8fb0:0x2f7d32,x+a[0],cv?.12:.2,z+a[1]));
+  if(c=='S'){put(box(.8,.3,.25),0x8a5a2b,x,.15,z-.35);put(box(.08,.9,.08),0x8a5a2b,x-.42,.45,z-.35);put(box(.08,.9,.08),0x8a5a2b,x+.42,.45,z-.35);put(box(1.05,.18,.5),0x2f6fd0,x,.97,z-.35)}
+  if(c=='K')put(box(1,.5,.6),0x6b4a2b,x,.25,z);
+  if(c=='d'||c=='D'){put(box(1,.75,.2),0xf0e2c0,x,.37,z-.42);put(box(.5,.55,.06),0x4a2f1b,x,.27,z-.3);put(box(1.05,.22,.5),c=='d'?0x2f6fd0:0xffffff,x,.86,z-.35);if(c=='D'){put(box(.3,.09,.06),0xd32f2f,x,.86,z-.08);put(box(.09,.2,.06),0xd32f2f,x,.86,z-.08)}}
+  if('NVBWPQE'.includes(c))put(box(.8,.05,.15),0xffc800,x,.03,z);
+  if(c=='w')put(box(.5,.04,.12),0xaee0f5,x,-.08,z).userData={wave:x+z,x};
+  if(c=='.'&&!cv&&S.map!='north'&&(x*13+z*7)%9==0){put(box(.04,.18,.04),0x2f7d32,x+.2,.09,z);put(box(.13,.1,.13),[0xff6f91,0xffd23f,0xffffff][x%3],x+.2,.22,z)}
+  if(S.map=='north'&&(x+z*3)%5==0)put(box(.05,.05,.05),0xffffff,x,(x*7+z)%4+.3,z).userData={snow:1};
+  if(c=='c')put(cone(.55,.7,4),0xd9552f,x,.35,z-.15);
+  if(c=='C'){put(cone(.9,1.5,5),0x77797f,x+.25,.75,z);put(box(.2,.65,.6),0x0b0910,x-.35,.32,z)}
+  if('XYZ'.includes(c))put(box(.1,.05,.8),0xffe9a0,x+(c=='Y'?.4:-.4),.03,z)}));
+ RG.forEach((q,i)=>{if(q[0]==S.map&&!S.badges.includes(i)){put(box(.45,.55,.35),0x2e6b3f,q[1],.3,q[2]);put(box(.34,.3,.3),0xf1c9a0,q[1],.72,q[2]);put(box(.5,.14,.45),0x8a5a2b,q[1],.93,q[2])}});
+ if(S.map=='harbour')[[2,7,0xc0392b],[8,8,0x2f6fd0],[15,7,0xe0a526]].forEach(a=>{put(box(1.6,.35,.7),a[2],a[0],0,a[1]);put(box(.08,1.2,.08),0x4a2f1b,a[0],.7,a[1]);put(box(.6,.7,.05),0xffffff,a[0]+.34,.85,a[1])});
+ hero.position.set(S.pos[0],0,S.pos[1])}
+try{
+ R=new THREE.WebGLRenderer({antialias:false});R.setSize(152,113,false);
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(48,456/340,.1,50);
+ const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(-3,8,4);scene.add(sun,new THREE.HemisphereLight(0xffffff,0x446644,.65));
+ hero=new THREE.Group();scene.add(hero);
+ [[.4,.42,.3,0xc8372d,0,.34,0],[.34,.3,.3,0xf1c9a0,0,.72,0],[.4,.12,.36,0x24467a,0,.93,0],[.14,.16,.16,0x333333,-.11,.08,0],[.14,.16,.16,0x333333,.11,.08,0],[.3,.32,.14,0xe0a526,0,.36,-.22]].forEach(a=>put(box(a[0],a[1],a[2]),a[3],a[4],a[5],a[6],hero));
+ build();
+ (function loop(){requestAnimationFrame(loop);if(!R.domElement.isConnected)return;const p=hero.position,dx=S.pos[0]-p.x,dz=S.pos[1]-p.z;p.x+=dx*.2;p.z+=dz*.2;p.y=Math.abs(dx+dz)>.05?.08*Math.abs(Math.sin(Date.now()/60)):0;cam.position.set(p.x,5.2,p.z+5);cam.lookAt(p.x,0,p.z-.6);if(S.map!='cave'){const day=.65+.35*Math.cos(Date.now()/30000);sun.intensity=.7*day;scene.background.setHex(0x9fd3e8).multiplyScalar(day);scene.fog.color.copy(scene.background)}else sun.intensity=.5;const t=Date.now()/600;land.children.forEach(o=>{const u=o.userData;if(u.wave!=null)o.position.x=u.x+Math.sin(t+u.wave)*.2;if(u.snow)o.position.y=o.position.y<0?4:o.position.y-.015});R.render(scene,cam)})();
+}catch(e){R=null}
+function move(d){
+ if(E||S.new||S.pend||tab!='Explore'||Date.now()-last<160)return;last=Date.now();
+ const[dx,dz,r]={up:[0,-1,Math.PI],down:[0,1,0],left:[-1,0,-Math.PI/2],right:[1,0,Math.PI/2]}[d],x=S.pos[0]+dx,z=S.pos[1]+dz,c=(MAPS[S.map][z]||'')[x];
+ if(hero)hero.rotation.y=r;
+ if(!c||'TwrH#vK'.includes(c))return;
+ const n=RG.findIndex((q,i)=>q[0]==S.map&&q[1]==x&&q[2]==z&&!S.badges.includes(i));
+ if(n>=0){foe(n,0);msg=`The ${BN[n]} warden has ${RG[n][3].length} animals. First: a level ${E.l} ${A[E.i][1]}.`;beep(220,330,220);return}
+ if(c=='N'&&![0,1,2].every(i=>S.badges.includes(i))){msg='The northern pass needs the Wild, Cave and Coast badges.';return}
+ if(c=='d')S.from=[S.map,x,z+1];if(c=='E')GO.shop.E=S.from||['town',2,4];
+ const g=GO[S.map][c];
+ if(g){S.map=g[0];S.pos=[g[1],g[2]];msg={harbour:'Welcome to the harbour.',shop:'Welcome! Step up to the counter.',town:'Back in town.',wild:'You step out into the wild.',cave:'It is dark and damp in here.',coast:'Sea air. The animals here are tougher.',sky:'You are above the clouds.',north:'Snow underfoot. These are the toughest animals yet.'}[S.map];build();beep(392,330,262);return}
+ S.pos=[x,z];area=S.map=='sky'?6:S.map=='north'?5:S.map=='coast'?4:S.map=='cave'?3:Math.floor(x/14);msg=S.map=='town'?'Head right to leave town.':'Look in the rough ground for wildlife.';
+ if(c=='S')msg='Welcome to the shop.';
+ if(c=='D'){S.home=S.map;S.party.forEach(m=>m.hp=max(m));S.net=Math.max(S.net,3);S.power=3;msg='The healing lodge restored your party.';beep(330,440,550)}
+ if((c=='g'&&(S.map=='wild'||S.map=='coast'||S.map=='north'||S.map=='sky')||c=='o')&&Math.random()<.18)search()}
+const T={town:[523,0,659,784,0,659,587,0,698,880,0,698,659,587,523,0],wild:[392,494,587,494,659,587,494,0,440,523,659,523,587,494,392,0],coast:[523,0,0,587,659,0,523,0,440,0,0,523,587,0,392,0],north:[659,0,0,784,0,740,0,0,587,0,0,659,0,494,0,0],sky:[784,0,988,0,880,0,659,0,698,0,880,0,784,0,0,0],cave:[220,0,0,262,0,0,247,0,208,0,0,247,0,0,220,0],fight:[330,330,392,330,440,392,330,294,330,330,494,440,392,370,330,247]};
+T.harbour=T.shop=T.town;let step=0;setInterval(()=>{if(!sound||!ctx||document.hidden)return;const n=T[E?'fight':S.map][step++%16];if(!n)return;const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type='triangle';o.frequency.value=n;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.2)},190);
+const save=()=>{try{localStorage.setItem('ledger2',JSON.stringify(S))}catch(e){}};
+addEventListener('keydown',e=>{const k=e.key.startsWith('Arrow')&&e.key.slice(5).toLowerCase();if(!k||tab!='Explore'||E)return;e.preventDefault();move(k);save();draw()});
+document.body.onclick=e=>{const t=e.target.closest('[data-a],#snd');if(!t)return;
+ if(t.id=='snd'){sound=!sound;t.setAttribute('aria-pressed',sound);beep(660,880);return}
+ const[k,v]=t.dataset.a.split(':');
+ if(k=='tab'){tab=v;pick=null}else if(k=='tent'){S.pitched=!S.pitched;S.sel=null}
+ else if(k=='mv'){S.sel=null;S.pitched=false;move(v)}
+ else if(k=='store'){if(S.party.length>1){S.box.push(S.party.splice(+v,1)[0]);if(S.a>=+v&&S.a)S.a--}}
+ else if(k=='take'){const m=S.box[+v];if(S.party.length<4){S.party.push(m);S.box.splice(+v,1);S.sel=null}else S.sel=S.sel===+v?null:+v}
+ else if(k=='swapbox'&&S.box[S.sel]){const m=S.box[S.sel];S.box[S.sel]=S.party[+v];S.party[+v]=m;S.sel=null}
+ else if(k=='buy'){const c={food:10,net:15,sup:40,tent:50}[v];if(S.coins>=c){S.coins-=c;S[v]=(S[v]||0)+1;msg=`You bought a ${{food:'snack',net:'net',sup:'super net',tent:'tent'}[v]}.`;beep(660,880)}}
+ else if(k=='swap'){if(v!='no'){msg=`${A[S.pend.i][1]} joins your party.`;S.party[+v]=S.pend}else msg=`You let the ${A[S.pend.i][1]} go.`;S.pend=null}
+ else if(k=='start'){delete S.new;S.party=[mk(+v,1)];S.a=0;S.seen=[+v];S.got=[+v];msg=`${A[+v][1]} joins you. Head right to leave town.`;beep(523,659,784)}
+ else if(k=='reset'){if(sure){Object.assign(S,{tent:0,pitched:false,home:'town',box:[],gold:[],sel:null,power:3,sup:0,mile:0,badges:[],new:1,coins:20,pend:null,food:5,net:8,a:0,map:'town',pos:[8,5]});E=null;tab='Explore';sure=false;build()}else sure=true}
+ else if(k=='rest'){S.party.forEach(m=>m.hp=max(m));S.net=Math.max(S.net,3);msg='Everyone is rested. You have at least 3 nets.';beep(330,440,550)}
+ else if(k=='lead')S.a=+v;else if(k=='free'){S.party.splice(+v,1);if(S.a>=+v&&S.a)S.a--;if(!S.party[S.a].hp)S.party[S.a].hp=1}
+ else if(k=='dex')pick=+v;else act(k);
+ if(!(S.party[S.a]&&S.party[S.a].hp)){const n=S.party.findIndex(m=>m.hp>0);S.a=Math.max(0,n);if(n<0)S.party[0].hp=1}
+ try{localStorage.setItem('ledger2',JSON.stringify(S))}catch(e){}draw()};
+draw();
+</script></body></html>
