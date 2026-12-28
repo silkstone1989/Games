@@ -87,11 +87,12 @@ function sky(p){if(!drops){drops=new THREE.Group();for(let n=0;n<90;n++)put(new 
  drops.children.forEach(o=>{o.material.color.setHex(look[0]);o.scale.set(w=='Windy'?8:1,look[3],1);o.position.x+=look[1];o.position.y+=look[2];if(o.position.x>6)o.position.x-=12;if(o.position.y<0)o.position.y+=4})}
 const P=['Woodland','Riverside','Highlands','Cave','Coast','Far north','Sky peaks'];
 const mk=(i,l)=>({i,l,x:0,hp:20+l*5+(RANK[i]||0)*6}),max=m=>20+m.l*5+(m.tough||0)+(RANK[m.i]||0)*6;
-let S={new:1,party:[mk(1,1)],a:0,seen:[1],got:[1],food:5,net:8,coins:20,badges:[],box:[],gold:[],el:8,power:3,sup:0,ss:0,net:8,tent:0,pitched:false},E=null,tab='Explore',area=0,msg='Walk into tall grass to find wildlife.',sound=false,ctx,pick=null,sure=false,pouch=false,askRun=false,evolved=false;
+let S={new:1,party:[mk(1,1)],a:0,seen:[1],got:[1],food:5,net:8,coins:20,badges:[],box:[],gold:[],el:8,power:3,sup:0,ss:0,net:8,tent:0,pitched:false},E=null,tab='Explore',area=0,msg='Walk into tall grass to find wildlife.',sound=false,ctx,pick=null,sure=false,pouch=false,askRun=false,evolved=false,dialogue=[];
 try{const s=JSON.parse(localStorage.getItem('ledger2'));if(s&&s.party)S={...S,...s}}catch(e){}
 S.badges=S.badges||[];S.box=S.box||[];S.gold=S.gold||[...new Set(S.party.filter(m=>m.gold).map(m=>m.i))];S.sup=S.sup||0;S.ss=S.ss||0;S.el=S.el??8;S.power=S.power??3;
 function beep(...f){if(!sound)return;try{ctx=ctx||new(window.AudioContext||webkitAudioContext)();ctx.resume();f.forEach((n,k)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+k*.09;o.type='square';o.frequency.value=n;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.09)})}catch(e){}}
 const rnd=n=>Math.floor(Math.random()*n),add=(l,v)=>l.includes(v)||l.push(v);
+function startDialogue(lines){dialogue=lines.slice(1);msg=lines[0]}
 function search(){
  if(Math.random()<.12){const f=1+rnd(2),n=1+rnd(3);S.food+=f;S.net+=n;msg=`You found ${f} snacks and ${n} capture nets.`;beep(440,660);return}
  const pool=A.map((_,i)=>i).filter(i=>A[i][2]==area&&!A[i][5]),i=pool[rnd(pool.length)];
@@ -126,7 +127,8 @@ function draw(){
  if(tab=='Explore'&&S.new)h=`<h2>Choose your first animal</h2><div class="dex">${['Chick','Tadpole','Caterpillar'].map(id).map(i=>`<button data-a="start:${i}">${pix(i)}${A[i][1]}</button>`).join('')}</div>`;
  if(S.pend)h=`<div class="txt"></div><div class="box">${card(S.pend)}</div><p>Swap it with:</p><div class="menu">${S.party.map((m,i)=>b('swap:'+i,`${A[m.i][1]} Lv${m.l}`)).join('')}</div><div class="row">${b('swap:no','Let the new one go')}</div>`;
  if(tab=='Field Guide'&&!S.pend)h+=`<h2>⭐ Golden ledger ${S.gold.length} / ${A.length}</h2>`+(S.gold.length?`<div class="dex gold">${S.gold.map(i=>`<button data-a="dex:${i}">${pix(i)}${A[i][1]}</button>`).join('')}</div>`:'<p><small>Golden animals appear once your Field Guide is complete.</small></p>');
- if(tab=='Bag'&&!S.pend)h=`<h2>Item bag</h2><p><small>Coins ${S.coins}. Nets ${S.net}, super nets ${S.sup||0}. Snacks ${S.food}, super snacks ${S.ss||0}.</small></p>`+(E?'<p>You are in a battle. Use items from the Bag button on the Explore screen.</p>':S.party.map((m,i)=>`<div class="box">${A[m.i][1]} Lv${m.l}: ${m.hp} / ${max(m)} HP<div class="row">${b('snack:'+i,'Snack (+20)',!S.food||!m.hp||m.hp>=max(m))}${b('super:'+i,'Super snack (full)',!(S.ss>0)||!m.hp||m.hp>=max(m))}</div></div>`).join('')+(S.tent?`<div class="row">${b('camp','Pitch tent (storage)')}</div>`:'<p><small>No tent yet. Shops sell them.</small></p>'));
+ if(tab=='Bag'&&!S.pend)h=`<h2>Item bag</h2><p><small>Coins ${S.coins}. Nets ${S.net}, super nets ${S.sup||0}. Snacks ${S.food}, super snacks ${S.ss||0}.</small></p>`+(E?'<p>You are in a battle. Use items from the Bag button on the Explore screen.</p>':S.party.map((m,i)=>`<div class="box">${A[m.i][1]} Lv${m.l}: ${m.hp} / ${max(m)} HP<div class="row">${b('snack:'+i,'Snack (+20)',!S.food||!m.hp||m.hp>=max(m))}${b('super:'+i,'Super snack (full)',!(S.ss>0)||!m.hp||m.hp>=max(m))}</div></div>`).join('')+(S.tent?`<div class="row">${b('camp','Pitch tent (storage)')}</div>`:''));
+ if(tab=='Explore'&&!E&&dialogue.length)h+=`<div class="row">${b('dialogue','Continue')}</div>`;
  view.innerHTML=h;if(evolved){view.classList.remove('flash');void view.offsetWidth;view.classList.add('flash');evolved=false}
  const t=view.querySelector('.txt');clearInterval(timer);if(t){if(msg==typed)t.textContent=msg;else{let n=0;const s=msg;timer=setInterval(()=>{t.textContent=s.slice(0,++n);if(n>=s.length){clearInterval(timer);typed=s}},22)}}
  const ar=view.querySelector('.arena');if(ar&&flashed!==E){ar.classList.add('flash');flashed=E}
@@ -202,23 +204,27 @@ try{
  (function loop(){requestAnimationFrame(loop);if(!R.domElement.isConnected)return;const p=hero.position,dx=S.pos[0]-p.x,dz=S.pos[1]-p.z;p.x+=dx*.2;p.z+=dz*.2;p.y=Math.abs(dx+dz)>.05?.08*Math.abs(Math.sin(Date.now()/60)):0;cam.position.set(p.x,5.2,p.z+5);cam.lookAt(p.x,0,p.z-.6);if(S.map!='cave'){const day=.65+.35*Math.cos(Date.now()/30000);sun.intensity=.7*day;scene.background.setHex(0x9fd3e8).multiplyScalar(day);scene.fog.color.copy(scene.background)}else sun.intensity=.5;const t=Date.now()/600;land.children.forEach(o=>{const u=o.userData;if(u.wave!=null)o.position.x=u.x+Math.sin(t+u.wave)*.2;if(u.snow)o.position.y=o.position.y<0?4:o.position.y-.015});sky(p);R.render(scene,cam)})();
 }catch(e){R=null}
 function move(d){
- if(E||S.new||S.pend||tab!='Explore'||Date.now()-last<160)return;last=Date.now();
+ if(E||S.new||S.pend||dialogue.length||tab!='Explore'||Date.now()-last<160)return;last=Date.now();
  const[dx,dz,r]={up:[0,-1,Math.PI],down:[0,1,0],left:[-1,0,-Math.PI/2],right:[1,0,Math.PI/2]}[d],x=S.pos[0]+dx,z=S.pos[1]+dz,c=(MAPS[S.map][z]||'')[x];
  if(hero)hero.rotation.y=r;
  if(!c||'TwrH#vK'.includes(c))return;
  const n=RG.findIndex((q,i)=>q[0]==S.map&&q[1]==x&&q[2]==z&&!S.badges.includes(i));
  if(n>=0){foe(n,0);msg=`The ${BN[n]} warden has ${RG[n][3].length} animals. First: a level ${E.l} ${A[E.i][1]}.`;beep(220,330,220);return}
- if(c=='C'&&!S.badges.includes(0)){msg='The cave trail is sealed. Defeat the Wild Warden first.';return}
- if(c=='Y'&&!S.badges.includes(1)){msg='The coast road is sealed. Defeat the Cave Warden first.';return}
- if(c=='N'&&![0,1,2].every(i=>S.badges.includes(i))){msg='The northern pass needs the Wild, Cave and Coast badges.';return}
- if(c=='B'&&!S.badges.includes(3)){msg='The sky pass is sealed. Defeat the Far North Warden first.';return}
- if(c=='d'&&!S.badges.includes(0)){msg='The shop is closed. Defeat the Wild Warden to open it.';return}
+ if(c=='C'&&!S.badges.includes(0)){msg='The cave trail is guarded. Defeat the Wild Warden to earn the badge that opens this route.';return}
+ if(c=='Y'&&!S.badges.includes(1)){msg='The coast road is guarded. Defeat the Cave Warden to earn the badge that opens this route.';return}
+ if(c=='N'&&![0,1,2].every(i=>S.badges.includes(i))){msg='The northern pass is guarded. Earn the Wild, Cave and Coast badges by defeating their Wardens.';return}
+ if(c=='B'&&!S.badges.includes(3)){msg='The sky pass is guarded. Defeat the Far North Warden to earn the badge that opens this route.';return}
+ if(c=='d'&&!S.badges.includes(0)){msg='The shop is locked. The Wild Warden stole its key. Defeat the Wild Warden to get the key back and open the shop.';return}
  if(c=='d')S.from=[S.map,x,z+1];if(c=='E')GO.shop.E=S.from||['town',2,4];
  const g=GO[S.map][c];
  if(g){S.map=g[0];S.pos=[g[1],g[2]];msg={harbour:'Welcome to the harbour.',shop:'Welcome! Step up to the counter.',town:'Back in town.',wild:'You step out into the wild.',cave:'It is dark and damp in here.',coast:'Sea air. The animals here are tougher.',sky:'You are above the clouds.',north:'Snow underfoot. These are the toughest animals yet.'}[S.map];build();beep(392,330,262);return}
  S.pos=[x,z];area=S.map=='sky'?6:S.map=='north'?5:S.map=='coast'?4:S.map=='cave'?3:Math.floor(x/14);msg=S.map=='town'?'Head right to leave town.':'Look in the rough ground for wildlife.';
  S.steps=(S.steps||0)+1;if(S.steps%40==0){const l=Object.keys(WX).filter(n=>n!=S.wx);S.wx=l[rnd(l.length)];msg=`The weather changes: ${S.wx.toLowerCase()}.`;beep(523,392)}
- if(c=='J')msg='Ranger Jodie: This is the starter lodge; the clinic heals your team. The shop opens after the Wild Warden, and tents cost 150 coins. This is my dog, Sullivan.';
+ if(c=='J')startDialogue([
+  "Ranger Jodie: Hi! I'm Ranger Jodie, and this is my dog, Sullivan.",
+  'Sullivan: Woof! Woof!',
+  'Your goal is to explore each habitat, discover wildlife and record every species in your Wild Ledger. Catch animals to unlock their field notes and fill your Field Guide.'
+ ]);
  if(c=='S')msg='Welcome to the shop.';
  if(c=='D'){S.home=S.map;S.party.forEach(m=>m.hp=max(m));S.net=Math.max(S.net,3);S.power=3;S.el=8;msg='The healing lodge restored your party.';beep(330,440,550)}
  if((c=='g'&&(S.map=='wild'||S.map=='coast'||S.map=='north'||S.map=='sky')||c=='o')&&Math.random()<.18)search()}
@@ -239,7 +245,12 @@ document.body.onclick=e=>{const t=e.target.closest('[data-a],#snd');if(!t)return
  else if(k=='store'){if(S.party.length>1){S.box.push(S.party.splice(+v,1)[0]);if(S.a>=+v&&S.a)S.a--}}
  else if(k=='take'){const m=S.box[+v];if(S.party.length<4){S.party.push(m);S.box.splice(+v,1);S.sel=null}else S.sel=S.sel===+v?null:+v}
  else if(k=='swapbox'&&S.box[S.sel]){const m=S.box[S.sel];S.box[S.sel]=S.party[+v];S.party[+v]=m;S.sel=null}
- else if(k=='buy'){const c={food:10,net:15,sup:40,ss:30,tent:150}[v];if(S.coins>=c){S.coins-=c;S[v]=(S[v]||0)+1;msg=`You bought a ${{food:'snack',net:'net',sup:'super net',ss:'super snack',tent:'tent'}[v]}.`;beep(660,880)}}
+ else if(k=='buy'){const c={food:10,net:15,sup:40,ss:30,tent:150}[v];if(S.coins>=c){S.coins-=c;S[v]=(S[v]||0)+1;if(v=='tent')startDialogue([
+  'Ranger Jodie: Here is the field-kit briefing. A Net catches a wild animal; a Super net gives you a better chance of catching one.',
+  'A Snack restores 20 HP to one animal. A Super snack restores one animal to full health.',
+  'Your tent lets you pitch camp and open storage, where you can swap animals between your party and your box.'
+ ]);else msg=`You bought a ${{food:'snack',net:'net',sup:'super net',ss:'super snack'}[v]}.`;beep(660,880)}}
+ else if(k=='dialogue'){msg=dialogue.shift()}
  else if(k=='swap'){if(v!='no'){msg=`${A[S.pend.i][1]} joins your party.`;S.party[+v]=S.pend}else msg=`You let the ${A[S.pend.i][1]} go.`;S.pend=null}
  else if(k=='start'){delete S.new;S.party=[mk(+v,1)];S.a=0;S.seen=[+v];S.got=[+v];msg=`${A[+v][1]} joins you. Head right to leave town.`;beep(523,659,784)}
  else if(k=='reset'){if(sure){Object.assign(S,{el:8,tent:0,pitched:false,home:'town',box:[],gold:[],sel:null,power:3,sup:0,mile:0,badges:[],new:1,coins:20,pend:null,food:5,net:8,a:0,map:'town',pos:[8,5]});E=null;tab='Explore';sure=false;build()}else sure=true}
