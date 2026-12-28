@@ -88,7 +88,7 @@ function sky(p){if(!drops){drops=new THREE.Group();for(let n=0;n<90;n++)put(new 
 const P=['Woodland','Riverside','Highlands','Cave','Coast','Far north','Sky peaks'];
 const mk=(i,l)=>({i,l,x:0,hp:20+l*5+(RANK[i]||0)*6}),max=m=>20+m.l*5+(m.tough||0)+(RANK[m.i]||0)*6;
 let S={new:1,party:[mk(1,1)],a:0,seen:[1],got:[1],food:5,net:8,coins:20,badges:[],box:[],gold:[],el:8,power:3,sup:0,ss:0,net:8,tent:0,pitched:false},E=null,tab='Explore',area=0,msg='Walk into tall grass to find wildlife.',sound=false,ctx,pick=null,sure=false,pouch=false,askRun=false,evolved=false,dialogue=[];
-try{const raw=localStorage.getItem('ledger3')||localStorage.getItem('ledger2');const s=raw&&JSON.parse(raw);if(s&&s.party)S={...S,...s}}catch(e){}
+const readSave=k=>{try{const s=JSON.parse(localStorage.getItem(k));return s&&Array.isArray(s.party)?s:null}catch(e){return null}};const current=readSave('ledger3'),legacy=readSave('ledger2'),saved=current&&current.new&&legacy&&!legacy.new?legacy:current||legacy;if(saved)S={...S,...saved}
 S.badges=S.badges||[];S.box=S.box||[];S.gold=S.gold||[...new Set(S.party.filter(m=>m.gold).map(m=>m.i))];S.sup=S.sup||0;S.ss=S.ss||0;S.el=S.el??8;S.power=S.power??3;
 function beep(...f){if(!sound)return;try{ctx=ctx||new(window.AudioContext||webkitAudioContext)();ctx.resume();f.forEach((n,k)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+k*.09;o.type='square';o.frequency.value=n;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.09)})}catch(e){}}
 const rnd=n=>Math.floor(Math.random()*n),add=(l,v)=>l.includes(v)||l.push(v);
