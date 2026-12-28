@@ -74,14 +74,14 @@ const A=[
 ["🦅", "Andean condor", 6, "Vultur gryphus", "Soars for hours, barely flapping its wings."]];
 const P=['Woodland','Riverside','Highlands','Cave','Coast','Far north','Sky peaks'];
 const mk=(i,l)=>({i,l,x:0,hp:20+l*5}),max=m=>20+m.l*5+(m.tough||0);
-let S={new:1,party:[mk(1,1)],a:0,seen:[1],got:[1],food:5,net:8,coins:20},E=null,tab='Explore',area=0,msg='Walk into tall grass to find wildlife.',sound=false,ctx,pick=null,sure=false;
+let S={new:1,party:[mk(1,1)],a:0,seen:[1],got:[1],food:5,net:8,coins:20},E=null,tab='Explore',area=0,msg='Walk into tall grass to find wildlife.',sound=false,ctx,pick=null,sure=false,pouch=false,askRun=false;
 try{const s=JSON.parse(localStorage.getItem('ledger2'));if(s&&s.party)S=s}catch(e){}
 function beep(...f){if(!sound)return;try{ctx=ctx||new(window.AudioContext||webkitAudioContext)();ctx.resume();f.forEach((n,k)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+k*.09;o.type='square';o.frequency.value=n;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.09)})}catch(e){}}
 const rnd=n=>Math.floor(Math.random()*n),add=(l,v)=>l.includes(v)||l.push(v);
 function search(){
  if(Math.random()<.12){const f=1+rnd(2),n=1+rnd(3);S.food+=f;S.net+=n;msg=`You found ${f} snacks and ${n} capture nets.`;beep(440,660);return}
  const pool=A.map((_,i)=>i).filter(i=>A[i][2]==area),i=pool[rnd(pool.length)];
- E=mk(i,[1,4,7,10,13,17,21][area]+rnd(area==6?4:3));add(S.seen,i);msg=`A wild ${A[i][1]} appears.`;if(Math.random()<.06){E.gold=1;msg=`A rare golden ${A[i][1]} appears!`}beep(220,330,220)}
+ E=mk(i,[1,4,7,10,13,17,21][area]+rnd(area==6?4:3));add(S.seen,i);msg=`A wild ${A[i][1]} appears.`;if(S.got.length>=A.length&&Math.random()<.06){E.gold=1;msg=`A rare golden ${A[i][1]} appears!`}beep(220,330,220)}
 function hit(){const me=S.party[S.a],crit=Math.random()<.12,d=Math.round((4+E.l*2+rnd(5))*(E.boss!=null?1.2:1)*(crit?1.6:1));me.hp=Math.max(0,me.hp-d);
  if(!me.hp){const n=S.party.findIndex(m=>m.hp>0);if(n<0){E=null;S.party.forEach(m=>m.hp=max(m));S.map=S.home||'town';S.pos=S.map=='harbour'?[6,4]:[13,4];build();const lost=Math.floor((S.coins||0)/2);S.coins-=lost;msg=`Your party is worn out. You woke at the healing lodge and dropped ${lost} coins.`}else{S.a=n;msg+=` ${A[me.i][1]} is exhausted; ${A[S.party[n].i][1]} steps in.`}}else msg+=` ${crit?'Critical hit! ':''}It hits back for ${d}.`}
 function gain(x){msg+=` +${x} XP.`;S.party.forEach((m,i)=>{if(i!=S.a&&!m.hp)return;m.x+=i==S.a?x:Math.ceil(x/2);while(m.x>=m.l*20){m.x-=m.l*20;m.l++;m.hp=max(m);msg+=` ${A[m.i][1]} reached level ${m.l}.`;beep(523,659,784,1047)}})}
@@ -89,6 +89,7 @@ function act(k){const me=S.party[S.a],name=A[E.i][1];
  if(k=='tackle'||k=='power'){if(k=='power')S.power=(S.power??3)-1;const d=(5+me.l*2+rnd(5))*(k=='power'?2:1);E.hp-=d;beep(160,110);msg=`You deal ${d}.`;if(E.hp<=0){const n=E.boss,c=(E.l*4+rnd(4))*(E.gold?3:1)+(n!=null?25:0);S.coins+=c;msg=`You defeated the ${name}. It dropped ${c} coins.`;gain(8+E.l*3);if(n!=null&&E.k+1<RG[n][3].length){foe(n,E.k+1);msg+=` Next: a level ${E.l} ${A[E.i][1]}.`}else{if(n!=null){S.badges.push(n);msg+=S.badges.length==5?' All five badges: you are Head Warden!':` You earned the ${BN[n]} badge.`;build()}E=null}}else hit()}
  if(k=='net'||k=='sup'){S[k]--;if(Math.random()<(k=='sup'?1.15:.85)-.65*E.hp/max(E)){msg=`You caught the ${name}. Its field notes are unlocked.`;add(S.got,E.i);gain(12+E.l*4);if(E.gold){add(S.gold,E.i);S.coins+=50;msg+=' Golden bonus: 50 coins.'}const h=Math.floor(S.got.length/5);if(h>(S.mile||0)){S.mile=h;S.coins+=40;msg+=` ${h*5} species logged: 40 coins.`}E.hp=max(E);if(S.party.length<4)S.party.push(E);else{S.box.push(E);msg+=' Your party is full, so it went to storage.'}E=null;beep(523,659,784)}else{msg='It broke free.';beep(300,150);hit()}}
  if(k=='eat'){S.food--;me.hp=Math.min(max(me),me.hp+20);msg=`${A[me.i][1]} eats a snack.`;beep(392,523);if(E)hit()}
+ if(k=='feast'){S.ss--;me.hp=max(me);msg=`${A[me.i][1]} eats a super snack and is fully healed.`;beep(392,523,659);hit()}
  if(k=='run'){if(Math.random()<.7){E=null;msg='You backed away quietly.'}else{msg='You could not get away!';hit()}}}
 const b=(a,t,off,on)=>`<button data-a="${a}" ${off?'disabled':''} ${on!=null?`aria-pressed="${on}"`:''}>${t}</button>`;
 const C={},W=new WeakMap();let typed='',timer,flashed,lastE,lm,lh;
@@ -103,14 +104,14 @@ function draw(){
  nav.innerHTML=['Explore','Party','Field Guide'].map(t=>b('tab:'+t,t,0,t==tab)).join('');
  const me=S.party[S.a],bag=`<small>Coins ${S.coins}, snacks ${S.food}, nets ${S.net}</small>`;let h='';
  if(tab=='Explore'){
-  if(E)h=`<div class="arena a${A[E.i][2]}">${hud(E)}<div class="foe plat ${E.gold?'gold':''}">${pix(E.i)}</div><div class="me plat ${me.gold?'gold':''}">${pix(me.i)}</div>${hud(me)}</div><div class="txt"></div><div class="menu">${b('tackle','Tackle')}${b('net','Net',!S.net||E.boss!=null)}${b('eat','Snack',!S.food)}${b('run','Run')}${b('power',`Power strike ${S.power??3}`,S.power===0)}${b('sup',`Super net ${S.sup||0}`,!(S.sup>0)||E.boss!=null)}</div>${bag}`;
-  else h=`<div id="map"></div><small>${S.map=='harbour'?'Harbour town':S.map=='shop'?'Shop':S.map=='town'?'Starter town':P[S.map=='sky'?6:S.map=='north'?5:S.map=='coast'?4:S.map=='cave'?3:Math.floor(S.pos[0]/14)]}</small><div class="txt"></div>${S.map=='shop'&&MAPS.shop[S.pos[1]][S.pos[0]]=='S'?`<div class="row">${b('buy:food','Snack, 10 coins (heals 20)',S.coins<10)}${b('buy:net','Net, 15 coins',S.coins<15)}${b('buy:sup','Super net, 40 coins',S.coins<40)}${b('buy:tent',S.tent?'Tent owned':'Tent, 50 coins',S.coins<50||S.tent>0)}</div>`:''}<div class="pad">${b('mv:up','▲')}${b('mv:left','◀')}${b('mv:down','▼')}${b('mv:right','▶')}</div>${S.tent?`<div class="row">${b('tent',S.pitched?'Pack up tent':'Pitch tent (storage)')}</div>`:''}${bag}${store()}`}
+  if(E)h=`<div class="arena a${A[E.i][2]}">${hud(E)}<div class="foe plat ${E.gold?'gold':''}">${pix(E.i)}</div><div class="me plat ${me.gold?'gold':''}">${pix(me.i)}</div>${hud(me)}</div><div class="txt"></div><div class="menu">${b('tackle','Tackle')}${b('power',`Power strike ${S.power??3}`,S.power===0)}${b('bag',pouch?'Close bag':'Bag')}${b('run',askRun?'Tap again to run':'Run')}</div>${pouch?`<div class="box"><div class="menu">${b('net',`Net ${S.net}`,!S.net||E.boss!=null)}${b('sup',`Super net ${S.sup||0}`,!(S.sup>0)||E.boss!=null)}${b('eat',`Snack ${S.food}`,!S.food)}${b('feast',`Super snack ${S.ss||0}`,!(S.ss>0))}</div></div>`:''}${bag}`;
+  else h=`<div id="map"></div><small>${S.map=='harbour'?'Harbour town':S.map=='shop'?'Shop':S.map=='town'?'Starter town':P[S.map=='sky'?6:S.map=='north'?5:S.map=='coast'?4:S.map=='cave'?3:Math.floor(S.pos[0]/14)]}</small><div class="txt"></div>${S.map=='shop'&&MAPS.shop[S.pos[1]][S.pos[0]]=='S'?`<div class="menu">${S.from&&S.from[0]=='harbour'?b('buy:ss','Super snack, 30 coins (full heal)',S.coins<30)+b('buy:sup','Super net, 40 coins',S.coins<40):b('buy:food','Snack, 10 coins (heals 20)',S.coins<10)+b('buy:net','Net, 15 coins',S.coins<15)}${b('buy:tent',S.tent?'Tent owned':'Tent, 50 coins',S.coins<50||S.tent>0)}</div>`:''}<div class="pad">${b('mv:up','▲')}${b('mv:left','◀')}${b('mv:down','▼')}${b('mv:right','▶')}</div>${S.tent?`<div class="row">${b('tent',S.pitched?'Pack up tent':'Pitch tent (storage)')}</div>`:''}${bag}${store()}`}
  if(tab=='Party')h=`<p>Choose who leads. ${S.party.length} of 4.</p>`+S.party.map((m,i)=>`<div class="box">${card(m)}<small>, ${m.x} / ${m.l*20} XP</small><div class="row">${b('lead:'+i,i==S.a?'Leading':'Lead',!m.hp||!!E,i==S.a)}${b('free:'+i,'Release',S.party.length<2||!!E)}</div></div>`).join('')+bag;
  if(tab=='Field Guide'){const p=pick!=null&&A[pick];h=`<h2>${S.got.length} / ${A.length} discovered</h2><p>Badges ${S.badges.length} / 5: ${S.badges.map(i=>BN[i]).join(', ')||'none yet'}</p>`+(p?`<div class="box"><h2>${p[0]} ${p[1]}</h2><small><em>${p[3]}</em>, ${P[p[2]].toLowerCase()}</small><p>${p[4]}</p></div>`:'<p><small>Tap a caught animal to read its notes.</small></p>')+'<div class="dex">'+A.map((a,i)=>{const g=S.got.includes(i);return`<button class="${g?'':'unseen'}" data-a="dex:${i}" ${g?'':'disabled'}><span>${pix(i)}</span>${g||S.seen.includes(i)?a[1]:'???'}</button>`}).join('')+'</div>'}
  if(tab=='Party')h+=`<div class="row">${b('reset',sure?'Tap again to erase progress':'New game')}</div>`;
  if(tab=='Explore'&&S.new)h=`<h2>Choose your first animal</h2><div class="dex">${[0,1,6].map(i=>`<button data-a="start:${i}">${pix(i)}${A[i][1]}</button>`).join('')}</div>`;
  if(S.pend)h=`<div class="txt"></div><div class="box">${card(S.pend)}</div><p>Swap it with:</p><div class="menu">${S.party.map((m,i)=>b('swap:'+i,`${A[m.i][1]} Lv${m.l}`)).join('')}</div><div class="row">${b('swap:no','Let the new one go')}</div>`;
- if(tab=='Field Guide'&&!S.pend)h+=`<h2>⭐ Golden ledger ${S.gold.length} / ${A.length}</h2>`+(S.gold.length?`<div class="dex gold">${S.gold.map(i=>`<button data-a="dex:${i}">${pix(i)}${A[i][1]}</button>`).join('')}</div>`:'<p><small>Catch a golden animal to add it here.</small></p>');
+ if(tab=='Field Guide'&&!S.pend)h+=`<h2>⭐ Golden ledger ${S.gold.length} / ${A.length}</h2>`+(S.gold.length?`<div class="dex gold">${S.gold.map(i=>`<button data-a="dex:${i}">${pix(i)}${A[i][1]}</button>`).join('')}</div>`:'<p><small>Golden animals appear once your Field Guide is complete.</small></p>');
  view.innerHTML=h;const t=view.querySelector('.txt');clearInterval(timer);if(t){if(msg==typed)t.textContent=msg;else{let n=0;const s=msg;timer=setInterval(()=>{t.textContent=s.slice(0,++n);if(n>=s.length){clearInterval(timer);typed=s}},22)}}
  const ar=view.querySelector('.arena');if(ar&&flashed!==E){ar.classList.add('flash');flashed=E}
  if(ar){const me=S.party[S.a];if(E===lastE){if(E.hp<lh[0])ar.querySelector('.foe').classList.add('hurt');if(me===lm&&me.hp<lh[1])ar.querySelector('.me').classList.add('hurt')}lastE=E;lm=me;lh=[E.hp,me.hp]}
@@ -194,18 +195,20 @@ addEventListener('keydown',e=>{const k=e.key.startsWith('Arrow')&&e.key.slice(5)
 document.body.onclick=e=>{const t=e.target.closest('[data-a],#snd');if(!t)return;
  if(t.id=='snd'){sound=!sound;t.setAttribute('aria-pressed',sound);beep(660,880);return}
  const[k,v]=t.dataset.a.split(':');
- if(k=='tab'){tab=v;pick=null}else if(k=='tent'){S.pitched=!S.pitched;S.sel=null}
+ if(k=='tab'){tab=v;pick=null}else if(k=='bag'){pouch=!pouch;askRun=false}
+ else if(k=='run'&&!askRun){askRun=true;pouch=false}
+ else if(k=='tent'){S.pitched=!S.pitched;S.sel=null}
  else if(k=='mv'){S.sel=null;S.pitched=false;move(v)}
  else if(k=='store'){if(S.party.length>1){S.box.push(S.party.splice(+v,1)[0]);if(S.a>=+v&&S.a)S.a--}}
  else if(k=='take'){const m=S.box[+v];if(S.party.length<4){S.party.push(m);S.box.splice(+v,1);S.sel=null}else S.sel=S.sel===+v?null:+v}
  else if(k=='swapbox'&&S.box[S.sel]){const m=S.box[S.sel];S.box[S.sel]=S.party[+v];S.party[+v]=m;S.sel=null}
- else if(k=='buy'){const c={food:10,net:15,sup:40,tent:50}[v];if(S.coins>=c){S.coins-=c;S[v]=(S[v]||0)+1;msg=`You bought a ${{food:'snack',net:'net',sup:'super net',tent:'tent'}[v]}.`;beep(660,880)}}
+ else if(k=='buy'){const c={food:10,net:15,sup:40,ss:30,tent:50}[v];if(S.coins>=c){S.coins-=c;S[v]=(S[v]||0)+1;msg=`You bought a ${{food:'snack',net:'net',sup:'super net',ss:'super snack',tent:'tent'}[v]}.`;beep(660,880)}}
  else if(k=='swap'){if(v!='no'){msg=`${A[S.pend.i][1]} joins your party.`;S.party[+v]=S.pend}else msg=`You let the ${A[S.pend.i][1]} go.`;S.pend=null}
  else if(k=='start'){delete S.new;S.party=[mk(+v,1)];S.a=0;S.seen=[+v];S.got=[+v];msg=`${A[+v][1]} joins you. Head right to leave town.`;beep(523,659,784)}
  else if(k=='reset'){if(sure){Object.assign(S,{tent:0,pitched:false,home:'town',box:[],gold:[],sel:null,power:3,sup:0,mile:0,badges:[],new:1,coins:20,pend:null,food:5,net:8,a:0,map:'town',pos:[8,5]});E=null;tab='Explore';sure=false;build()}else sure=true}
  else if(k=='rest'){S.party.forEach(m=>m.hp=max(m));S.net=Math.max(S.net,3);msg='Everyone is rested. You have at least 3 nets.';beep(330,440,550)}
  else if(k=='lead')S.a=+v;else if(k=='free'){S.party.splice(+v,1);if(S.a>=+v&&S.a)S.a--;if(!S.party[S.a].hp)S.party[S.a].hp=1}
- else if(k=='dex')pick=+v;else act(k);
+ else if(k=='dex')pick=+v;else{act(k);pouch=false;askRun=false}
  if(!(S.party[S.a]&&S.party[S.a].hp)){const n=S.party.findIndex(m=>m.hp>0);S.a=Math.max(0,n);if(n<0)S.party[0].hp=1}
  try{localStorage.setItem('ledger2',JSON.stringify(S))}catch(e){}draw()};
 draw();
