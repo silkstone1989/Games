@@ -17,7 +17,7 @@ a:focus-visible{outline:4px solid #f08a24}span{font-size:2.6rem}b{display:block;
 // Add a new game by copying a line: [emoji, name, description, link]
 const GAMES=[
 ['🎉','Mini Mayhem','Party mini-games on your own phone','https://script.google.com/macros/s/AKfycbzAb9BFwBVz6kov6k4irDkb_ILQO7EdGUDu1tNO4GptpkBsctxT5c1TQuHISMKlaWE/exec'],
-['🦊','Wild Ledger','Explore, catch and log wildlife','wild-ledger.html?v=ledger4'],
+['🦊','Wild Ledger','Explore, catch and log wildlife','wild-ledger.html?v=ledger5'],
 ['🪙','Brand Drop','Logo quiz meets coin pusher','https://script.google.com/macros/s/AKfycbwoVb7MtP7XVZOM8z7qpjV42EI62I5JKHdg1ioNw1kx3rIvJ25j7Dm0mGYobCacD3UI/exec']
 ];
 document.getElementById('games').innerHTML=GAMES.map(([e,n,d,u])=>`<a href="${u}"><span aria-hidden="true">${e}</span><div><b>${n}</b>${d}</div></a>`).join('');
